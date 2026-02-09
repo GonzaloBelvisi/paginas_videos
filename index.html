@@ -11,6 +11,13 @@
 </head>
 
 <body>
+    <!-- Protector de pantalla -->
+    <div id="screensaver" class="screensaver-overlay">
+        <video id="screensaver-video" autoplay muted loop playsinline>
+            <source src="./Animacion Isla Maltas Duty Free Uruguay ScreenSaver.mp4" type="video/mp4">
+            Tu navegador no soporta videos HTML5.
+        </video>
+    </div>
     <div class="video-background">
         <video autoplay muted loop id="bg-video">
             <source src="./shutterstock_1109744571.mov" type="video/mp4">
@@ -89,7 +96,9 @@
     </footer>
 
     <script>
+        // Inicialización general cuando carga la página
         window.onload = function () {
+            // Asegurar que todos los modales de video empiecen cerrados
             const modals = document.querySelectorAll('.video-modal');
             modals.forEach(modal => {
                 modal.style.display = "none";
@@ -99,19 +108,83 @@
                     video.currentTime = 0;
                 }
             });
+
+            // Lógica del protector de pantalla
+            const screensaver = document.getElementById('screensaver');
+            const screensaverVideo = document.getElementById('screensaver-video');
+            const INACTIVITY_TIME = 60000; // 60 segundos
+            let inactivityTimer;
+
+            function closeAllModals() {
+                const modals = document.querySelectorAll('.video-modal');
+                modals.forEach(modal => {
+                    const video = modal.querySelector('video');
+                    if (video) {
+                        video.pause();
+                        video.currentTime = 0;
+                    }
+                    modal.style.display = "none";
+                });
+            }
+
+            function showScreensaver() {
+                closeAllModals();
+                if (screensaver) {
+                    screensaver.style.display = "flex";
+                }
+                if (screensaverVideo) {
+                    screensaverVideo.currentTime = 0;
+                    screensaverVideo.play().catch(() => {});
+                }
+            }
+
+            function hideScreensaver() {
+                if (screensaver) {
+                    screensaver.style.display = "none";
+                }
+                if (screensaverVideo) {
+                    screensaverVideo.pause();
+                    screensaverVideo.currentTime = 0;
+                }
+                resetInactivityTimer();
+            }
+
+            function resetInactivityTimer() {
+                clearTimeout(inactivityTimer);
+                inactivityTimer = setTimeout(showScreensaver, INACTIVITY_TIME);
+            }
+
+            // Toda el área del protector es "clickable"
+            if (screensaver) {
+                screensaver.addEventListener('click', hideScreensaver);
+            }
+
+            // Eventos de actividad mientras el mapa está visible
+            ['click', 'mousemove', 'touchstart', 'keydown'].forEach(evt => {
+                document.addEventListener(evt, function () {
+                    // Solo cuenta como actividad si el protector NO está visible
+                    if (!screensaver || screensaver.style.display === 'none') {
+                        resetInactivityTimer();
+                    }
+                });
+            });
+
+            // Mostrar el protector de pantalla al inicio
+            showScreensaver();
         };
 
+        // Funciones globales para manejar los videos de las islas
         function playVideo(id) {
             const modal = document.getElementById(id);
             const video = modal.querySelector('video');
-            
+
             // Reinicia y reproduce el video
             video.currentTime = 0;
             video.play();
             modal.style.display = "flex";
 
             // Agrega un evento 'ended' para cerrar el modal cuando termine el video
-            video.onended = function() {
+            video.onended = function () {
                 closeVideo(id);
             };
         }
@@ -119,7 +192,7 @@
         function closeVideo(id) {
             const modal = document.getElementById(id);
             const video = modal.querySelector('video');
-            
+
             // Pausa el video y oculta el modal
             video.pause();
             video.currentTime = 0;
